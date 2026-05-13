@@ -1,0 +1,26 @@
+{
+  "alerts": [
+    {
+      "id": "alert_1",
+      "title": "Metro-häiriö Kampin ja Ruoholahden välillä",
+      "description": "Tekninen vika hidastaa metron kulkua. Arvioitu viive 5-10 minuuttia.",
+      "severity": "moderate",
+      "affected_routes": ["HSL:31M1", "HSL:31M2"],
+      "start_time": "2026-05-12T13:20:00+03:00",
+      "end_time": "2026-05-12T16:00:00+03:00",
+      "type": "technical_fault",
+      "status": "active"
+    },
+    {
+      "id": "alert_2",
+      "title": "Bussilinja 550 - Poikkeusreitti Otaniemessä",
+      "description": "Tietyöt Otakaaren alueella. Bussit ajavat poikkeusreittiä pysäkkien Aalto-yliopisto ja Teekkarikylä välillä. Odotettu viive 2-3 minuuttia.",
+      "severity": "minor",
+      "affected_routes": ["HSL:550"],
+      "start_time": "2026-05-10T06:00:00+03:00",
+      "end_time": "2026-05-17T22:00:00+03:00",
+      "type": "roadwork",
+      "status": "active"
+    }
+  ]
+}

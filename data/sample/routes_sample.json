@@ -1,0 +1,127 @@
+{
+  "routes": [
+    {
+      "id": "route_1",
+      "origin": "Otaniemi",
+      "destination": "Rautatientori",
+      "duration_minutes": 32,
+      "transfers": 1,
+      "walk_distance_meters": 420,
+      "modes": ["Bussi", "Metro"],
+      "departure_time": "2026-05-12T14:00:00+03:00",
+      "arrival_time": "2026-05-12T14:32:00+03:00",
+      "legs": [
+        {
+          "mode": "WALK",
+          "duration_minutes": 5,
+          "distance_meters": 350
+        },
+        {
+          "mode": "BUS",
+          "route_id": "HSL:550",
+          "route_name": "550",
+          "duration_minutes": 12,
+          "from_stop": "Otaniemi (M)",
+          "to_stop": "Aalto-yliopisto (M)"
+        },
+        {
+          "mode": "WALK",
+          "duration_minutes": 2,
+          "distance_meters": 70
+        },
+        {
+          "mode": "METRO",
+          "route_id": "HSL:31M1",
+          "route_name": "M1",
+          "duration_minutes": 11,
+          "from_stop": "Aalto-yliopisto",
+          "to_stop": "Rautatientori"
+        },
+        {
+          "mode": "WALK",
+          "duration_minutes": 2,
+          "distance_meters": 100
+        }
+      ],
+      "transfer_margins": [5],
+      "max_delay_minutes": 0,
+      "realtime_available": true
+    },
+    {
+      "id": "route_2",
+      "origin": "Otaniemi",
+      "destination": "Rautatientori",
+      "duration_minutes": 28,
+      "transfers": 0,
+      "walk_distance_meters": 650,
+      "modes": ["Bussi"],
+      "departure_time": "2026-05-12T14:05:00+03:00",
+      "arrival_time": "2026-05-12T14:33:00+03:00",
+      "legs": [
+        {
+          "mode": "WALK",
+          "duration_minutes": 8,
+          "distance_meters": 650
+        },
+        {
+          "mode": "BUS",
+          "route_id": "HSL:102",
+          "route_name": "102",
+          "duration_minutes": 20,
+          "from_stop": "Teekkarikylä",
+          "to_stop": "Rautatientori"
+        }
+      ],
+      "transfer_margins": [],
+      "max_delay_minutes": 3,
+      "realtime_available": true
+    },
+    {
+      "id": "route_3",
+      "origin": "Leppävaara",
+      "destination": "Oodi",
+      "duration_minutes": 25,
+      "transfers": 2,
+      "walk_distance_meters": 890,
+      "modes": ["Bussi", "Juna", "Kävely"],
+      "departure_time": "2026-05-12T15:00:00+03:00",
+      "arrival_time": "2026-05-12T15:25:00+03:00",
+      "legs": [
+        {
+          "mode": "WALK",
+          "duration_minutes": 3,
+          "distance_meters": 240
+        },
+        {
+          "mode": "BUS",
+          "route_id": "HSL:235",
+          "route_name": "235",
+          "duration_minutes": 5,
+          "from_stop": "Leppävaara",
+          "to_stop": "Leppävaara asema"
+        },
+        {
+          "mode": "WALK",
+          "duration_minutes": 2,
+          "distance_meters": 150
+        },
+        {
+          "mode": "TRAIN",
+          "route_id": "HSL:3002Y",
+          "route_name": "Y",
+          "duration_minutes": 8,
+          "from_stop": "Leppävaara",
+          "to_stop": "Helsinki"
+        },
+        {
+          "mode": "WALK",
+          "duration_minutes": 7,
+          "distance_meters": 500
+        }
+      ],
+      "transfer_margins": [3, 1],
+      "max_delay_minutes": 5,
+      "realtime_available": false
+    }
+  ]
+}
