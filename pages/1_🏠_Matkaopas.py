@@ -77,9 +77,34 @@ def _display_route_card(route: dict, is_recommended: bool = False):
             modes_text = " → ".join(modes)
             st.caption(f"🚦 Kulkutavat: {modes_text}")
         
-        # Show on map button (placeholder)
-        if st.button("🗺️ Näytä kartalla", key=f"map_{route.get('id', 'unknown')}"):
-            st.info("Karttanäkymä tulossa pian!")
+        # Show map with checkbox (doesn't cause reload)
+        show_map = st.checkbox(
+            "🗺️ Näytä kartalla",
+            key=f"map_check_{route.get('id', 'unknown')}"
+        )
+        
+        if show_map:
+            try:
+                from streamlit_folium import folium_static
+                from src.map_utils import create_route_map
+                
+                # Get coordinates from session state
+                origin_coords = st.session_state.get("origin_coords")
+                dest_coords = st.session_state.get("dest_coords")
+                
+                if origin_coords and dest_coords:
+                    route_map = create_route_map(
+                        origin=origin_coords,
+                        destination=dest_coords,
+                        route=route,
+                        origin_name=st.session_state.get("origin_name", "Lähtö"),
+                        destination_name=st.session_state.get("dest_name", "Määränpää")
+                    )
+                    folium_static(route_map, width=700, height=400)
+                else:
+                    st.warning("Karttaa ei voida näyttää - koordinaatit puuttuvat")
+            except Exception as e:
+                st.error(f"Kartan näyttäminen epäonnistui: {str(e)}")
         
         st.markdown("---")
 
@@ -141,6 +166,12 @@ if search_clicked:
             if not origin_coords or not dest_coords:
                 st.error("❌ Sijainteja ei löytynyt. Yritä eri hakusanoja.")
             else:
+                # Save coordinates in session state for map display
+                st.session_state.origin_coords = origin_coords
+                st.session_state.dest_coords = dest_coords
+                st.session_state.origin_name = origin
+                st.session_state.dest_name = destination
+                
                 # Get routes
                 routes = digitransit.get_routes(
                     origin_coords, 
@@ -161,8 +192,6 @@ if search_clicked:
                 if not routes:
                     st.warning("🤷 Reittejä ei löytynyt")
                 else:
-                    st.success(f"✅ Löytyi {len(routes)} reittiä")
-                    
                     # Score all routes
                     scored_routes = []
                     for route in routes:
@@ -177,17 +206,25 @@ if search_clicked:
                     # Sort by score (highest first)
                     scored_routes.sort(key=lambda r: r["reliability_score"], reverse=True)
                     
-                    # Display recommendation
-                    st.markdown("### 🏆 Suositeltu reitti")
-                    best_route = scored_routes[0]
-                    
-                    _display_route_card(best_route, is_recommended=True)
-                    
-                    # Display alternatives
-                    if len(scored_routes) > 1:
-                        st.markdown("### 🔄 Vaihtoehtoiset reitit")
-                        for route in scored_routes[1:]:
-                            _display_route_card(route, is_recommended=False)
+                    # Save to session state so results persist across reruns
+                    st.session_state.scored_routes = scored_routes
+
+# Display results from session state (outside search_clicked block)
+if "scored_routes" in st.session_state and st.session_state.scored_routes:
+    scored_routes = st.session_state.scored_routes
+    st.success(f"✅ Löytyi {len(scored_routes)} reittiä")
+    
+    # Display recommendation
+    st.markdown("### 🏆 Suositeltu reitti")
+    best_route = scored_routes[0]
+    
+    _display_route_card(best_route, is_recommended=True)
+    
+    # Display alternatives
+    if len(scored_routes) > 1:
+        st.markdown("### 🔄 Vaihtoehtoiset reitit")
+        for route in scored_routes[1:]:
+            _display_route_card(route, is_recommended=False)
 
 
 # Info section

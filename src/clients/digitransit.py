@@ -131,15 +131,27 @@ class DigitransitClient:
                     }
                     from {
                       name
+                      lat
+                      lon
                       stop {
                         name
+                        lat
+                        lon
                       }
                     }
                     to {
                       name
+                      lat
+                      lon
                       stop {
                         name
+                        lat
+                        lon
                       }
+                    }
+                    legGeometry {
+                      points
+                      length
                     }
                     startTime
                     endTime
