@@ -3,8 +3,10 @@ Etsi tapahtumat - Event Discovery page
 Search and browse events in Helsinki with route planning integration.
 """
 import streamlit as st
+import json
 from datetime import datetime, timedelta
 from src.clients.event_client import EventClient
+from src.config import SAMPLE_EVENTS_PATH
 
 st.set_page_config(page_title="Etsi tapahtumat", page_icon="🎭", layout="wide")
 
@@ -91,7 +93,8 @@ with col2:
 with col3:
     date_range = st.selectbox(
         "Milloin?",
-        ["Tänään", "Tällä viikolla", "Tässä kuussa"]
+        ["Tällä viikolla", "Tänään", "Tässä kuussa"],
+        index=0  # Default to "Tällä viikolla"
     )
 
 # Map date range to actual dates
@@ -109,34 +112,74 @@ else:  # This month
 # Search button
 search_clicked = st.button("🔍 Hae tapahtumia", type="primary", use_container_width=True)
 
-# Search logic
-if search_clicked or True:  # Always show results (demo mode)
-    with st.spinner("Haetaan tapahtumia..."):
-        # Map category to API format
-        category_filter = None if category == "Kaikki" else category.lower()
-        
-        # Search events
-        found_events = event_client.search(
-            keyword=keyword if keyword else None,
-            category=category_filter,
-            start_date=start_date,
-            end_date=end_date
-        )
-        
-        if not found_events:
-            st.warning("🤷 Tapahtumia ei löytynyt näillä hakuehdoilla")
-        else:
-            st.success(f"✅ Löytyi {len(found_events)} tapahtumaa")
+# Search logic  
+if search_clicked or True:  # Always show results
+    # On initial page load, do a smart search to find current events
+    if not search_clicked and not keyword:
+        # Try broad search terms that usually have current events
+        with st.spinner("Haetaan tämän päivän tapahtumia..."):
+            category_filter = None if category == "Kaikki" else category.lower()
             
-            # Display events in grid
-            for i in range(0, len(found_events), 2):
-                cols = st.columns(2)
-                
-                for j, col in enumerate(cols):
-                    if i + j < len(found_events):
-                        event = found_events[i + j]
-                        with col:
-                            _display_event_card(event)
+            # Try multiple broad searches and combine results
+            found_events = []
+            search_terms = ["Helsinki", "konsertti", "näyttely", "festivaali"]
+            
+            for term in search_terms:
+                events = event_client.search(
+                    keyword=term,
+                    category=category_filter,
+                    start_date=now,
+                    end_date=now + timedelta(days=7)
+                )
+                # Add unique events only
+                for event in events:
+                    if event.get("id") not in [e.get("id") for e in found_events]:
+                        found_events.append(event)
+                        if len(found_events) >= 20:  # Got enough
+                            break
+                if len(found_events) >= 20:
+                    break
+            
+            if found_events:
+                st.info(f"ℹ️ Näytetään tämän viikon tapahtumia Helsingissä. Tarkenna hakua yllä.")
+            else:
+                # No current events found - show demo
+                try:
+                    with open(SAMPLE_EVENTS_PATH, 'r', encoding='utf-8') as f:
+                        data = json.load(f)
+                        found_events = data.get("events", [])
+                    st.warning("⚠️ API:sta ei löytynyt tulevia tapahtumia. Näytetään esimerkkejä.")
+                except:
+                    found_events = []
+    else:
+        # User searched - use their specific search
+        with st.spinner("Haetaan tapahtumia..."):
+            category_filter = None if category == "Kaikki" else category.lower()
+            
+            actual_start = start_date
+            actual_end = end_date if keyword else now + timedelta(days=30)
+            
+            found_events = event_client.search(
+                keyword=keyword if keyword else None,
+                category=category_filter,
+                start_date=actual_start,
+                end_date=actual_end
+            )
+    
+    if not found_events:
+        st.warning("🤷 Tapahtumia ei löytynyt näillä hakuehdoilla")
+    else:
+        st.success(f"✅ Löytyi {len(found_events)} tapahtumaa")
+        
+        # Display events in grid
+        for i in range(0, len(found_events), 2):
+            cols = st.columns(2)
+            
+            for j, col in enumerate(cols):
+                if i + j < len(found_events):
+                    event = found_events[i + j]
+                    with col:
+                        _display_event_card(event)
 
 # Info
 st.markdown("---")
