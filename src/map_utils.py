@@ -48,7 +48,8 @@ def create_route_map(
     destination: Tuple[float, float],
     route: Dict[str, Any],
     origin_name: str = "Lähtöpaikka",
-    destination_name: str = "Määränpää"
+    destination_name: str = "Määränpää",
+    user_location: Tuple[float, float] = None
 ) -> folium.Map:
     """
     Create an interactive map showing the actual route path with real geometry.
@@ -62,6 +63,29 @@ def create_route_map(
         zoom_start=13,
         tiles="OpenStreetMap"
     )
+
+    # Show user's real location as a pulsing blue dot if available
+    if user_location and user_location[0] and user_location[1]:
+        folium.CircleMarker(
+            location=[user_location[0], user_location[1]],
+            radius=10,
+            popup="📍 Sijaintisi",
+            tooltip="Sijaintisi",
+            color="white",
+            fill=True,
+            fillColor="#2196F3",
+            fillOpacity=0.9,
+            weight=3
+        ).add_to(m)
+        # Outer ring for visibility
+        folium.CircleMarker(
+            location=[user_location[0], user_location[1]],
+            radius=18,
+            color="#2196F3",
+            fill=False,
+            opacity=0.4,
+            weight=2
+        ).add_to(m)
 
     # Origin marker
     folium.Marker(

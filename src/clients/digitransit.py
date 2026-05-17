@@ -79,7 +79,7 @@ class DigitransitClient:
             # Fallback to demo geocoding
             return _self._geocode_demo(location_text)
     
-    @st.cache_data(ttl=60)
+    @st.cache_data(ttl=30)  # Short TTL so departure time changes take effect
     def get_routes(
         _self,
         origin: Tuple[float, float],
@@ -135,6 +135,7 @@ class DigitransitClient:
                       lon
                       stop {
                         name
+                        gtfsId
                         lat
                         lon
                       }
@@ -145,6 +146,7 @@ class DigitransitClient:
                       lon
                       stop {
                         name
+                        gtfsId
                         lat
                         lon
                       }
@@ -225,6 +227,10 @@ class DigitransitClient:
                   gtfsId
                   shortName
                 }
+                stop {
+                  gtfsId
+                  name
+                }
               }
             }
             """
@@ -259,16 +265,22 @@ class DigitransitClient:
             transit_legs = [leg for leg in itin["legs"] if leg["mode"] != "WALK"]
             transfers = max(0, len(transit_legs) - 1)
             
-            # Calculate transfer margins
+            # Calculate transfer margins correctly
+            # A transfer is: transit leg → (optional walk) → next transit leg
+            # Margin = time from arriving on transit to boarding next transit
             transfer_margins = []
-            for i in range(len(itin["legs"]) - 1):
-                current_leg = itin["legs"][i]
-                next_leg = itin["legs"][i + 1]
+            transit_legs = [leg for leg in itin["legs"] if leg["mode"] != "WALK"]
+            
+            for i in range(len(transit_legs) - 1):
+                current_transit = transit_legs[i]
+                next_transit = transit_legs[i + 1]
                 
-                if current_leg["mode"] != "WALK" and next_leg["mode"] != "WALK":
-                    end_time = datetime.fromtimestamp(current_leg["endTime"] / 1000)
-                    start_time = datetime.fromtimestamp(next_leg["startTime"] / 1000)
-                    margin_minutes = (start_time - end_time).total_seconds() / 60
+                # Time between arriving on current transit and boarding next
+                arrive_time = datetime.fromtimestamp(current_transit["endTime"] / 1000)
+                depart_time = datetime.fromtimestamp(next_transit["startTime"] / 1000)
+                margin_minutes = (depart_time - arrive_time).total_seconds() / 60
+                
+                if margin_minutes >= 0:  # Ignore negative margins (data errors)
                     transfer_margins.append(int(margin_minutes))
             
             # Extract modes with route numbers
@@ -332,12 +344,21 @@ class DigitransitClient:
             if alert.get("route"):
                 affected_routes.append(alert["route"]["gtfsId"])
             
+            # Get affected stop if any
+            affected_stop = None
+            if alert.get("stop"):
+                affected_stop = {
+                    "gtfsId": alert["stop"].get("gtfsId", ""),
+                    "name": alert["stop"].get("name", "")
+                }
+            
             parsed_alert = {
                 "id": f"alert_{len(parsed_alerts) + 1}",
                 "title": alert.get("alertHeaderText", "Service alert"),
                 "description": alert.get("alertDescriptionText", ""),
                 "severity": severity,
                 "affected_routes": affected_routes,
+                "affected_stop": affected_stop,
                 "start_time": alert.get("effectiveStartDate"),
                 "end_time": alert.get("effectiveEndDate"),
                 "type": "service_alert",
